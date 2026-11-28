@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr" class="h-full">
+<head>
+  <meta charset="utf-8" />
+  <title>CollabPro — Plateforme collaborative</title>
+  <base href="/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="CollabPro — plateforme collaborative de gestion de projets." />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M10 11.5 16 8l6 3.5v7L16 22l-6-3.5z' fill='none' stroke='white' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    // Apply the persisted / system theme BEFORE Angular bootstraps to avoid a
+    // flash of the wrong theme (FOUC). The ThemeService keeps this in sync later.
+    (function () {
+      try {
+        var stored = localStorage.getItem('cp_theme'); // 'light' | 'dark' | 'system'
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var dark = stored === 'dark' || ((stored === 'system' || !stored) && prefersDark);
+        document.documentElement.classList.toggle('dark', dark);
+      } catch (e) { /* localStorage disabled — default to light */ }
+    })();
+  </script>
+</head>
+<body class="h-full">
+  <app-root></app-root>
+</body>
+</html>

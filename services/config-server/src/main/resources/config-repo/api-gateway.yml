@@ -1,0 +1,30 @@
+# Configuration served to the api-gateway (http://config-server:8888/api-gateway.yml).
+# Routes are defined locally in the gateway's application.yml so the gateway is
+# runnable and testable without the config server. This file holds production-only
+# overrides: CORS, rate limiting and the JWT issuer used to validate tokens.
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # Global CORS for the Angular SPA (origin, headers, methods, preflight).
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origins:
+                  - ${CORS_ORIGIN:http://localhost:4200}
+                allowed-headers: "*"
+                allowed-methods: "GET,POST,PUT,PATCH,DELETE,OPTIONS"
+                allow-credentials: true
+                max-age: 3600
+
+collaborapro:
+  gateway:
+    # Rate limiting (requests per second per route). The RedisRateLimiter is wired
+    # up when a Redis backend is added in a later milestone.
+    default-rate: 20
+  security:
+    jwt:
+      # Where the gateway fetches the public key to validate incoming JWTs.
+      issuer-uri: ${JWT_ISSUER:http://auth-service:8041}

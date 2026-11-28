@@ -1,0 +1,856 @@
+{
+  "info": {
+    "name": "CollabPro — auth-service microservices",
+    "_postman_id": "collabpro-auth-3796ac84fbff",
+    "description": "Postman collection for the CollabPro microservices foundation. All requests, bodies, status codes and response shapes were VERIFIED live (auth-service :8041 + api-gateway :8080, admin@collaborapro.test/admin12345). Login/Signup auto-save accessToken & refreshToken into collection variables, so GET /me works without manual copy-paste. Set baseUrl to the gateway (:8080) or to auth-service (:8041) to switch routing.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string",
+      "description": "API gateway entry point (routes /api/auth/** to auth-service)."
+    },
+    {
+      "key": "directUrl",
+      "value": "http://localhost:8041",
+      "type": "string",
+      "description": "auth-service direct entry point (bypass gateway)."
+    },
+    {
+      "key": "discoveryUrl",
+      "value": "http://localhost:8761",
+      "type": "string"
+    },
+    {
+      "key": "configUrl",
+      "value": "http://localhost:8888",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 — Auth flow (via gateway :8080)",
+      "description": "Exercises signup -> login -> /me -> refresh through the API gateway. The gateway routes /api/auth/** to auth-service on :8041 (no discovery needed). Login and Signup auto-save the tokens into collection variables.",
+      "item": [
+        {
+          "name": "1. Login (seeded admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@collaborapro.test\",\n  \"password\": \"admin12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "admin@collaborapro.test / admin12345 -> 200, returns access+refresh tokens."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let b = {}; try { b = pm.response.json(); } catch (e) {}",
+                  "if (b.accessToken)  { pm.collectionVariables.set('accessToken',  b.accessToken); }",
+                  "if (b.refreshToken) { pm.collectionVariables.set('refreshToken', b.refreshToken); }",
+                  "pm.test('HTTP 200/201 + tokens returned', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  pm.expect(b.accessToken).to.be.a('string');",
+                  "  pm.expect(b.tokenType).to.eql('Bearer');",
+                  "  pm.expect(b.expiresIn).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Signup (new member)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Jean\",\n  \"lastName\": \"Dupont\",\n  \"email\": \"jean.dupont@example.com\",\n  \"password\": \"Secret123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates a ROLE_MEMBER user -> 201, returns tokens."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let b = {}; try { b = pm.response.json(); } catch (e) {}",
+                  "if (b.accessToken)  { pm.collectionVariables.set('accessToken',  b.accessToken); }",
+                  "if (b.refreshToken) { pm.collectionVariables.set('refreshToken', b.refreshToken); }",
+                  "pm.test('HTTP 200/201 + tokens returned', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  pm.expect(b.accessToken).to.be.a('string');",
+                  "  pm.expect(b.tokenType).to.eql('Bearer');",
+                  "  pm.expect(b.expiresIn).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Get current user (GET /me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Uses the accessToken saved by login/signup. -> 200 UserResponse."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let b = {}; try { b = pm.response.json(); } catch (e) {}",
+                  "pm.test('HTTP 200 + current user', function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(b.email).to.be.a('string');",
+                  "  pm.expect(b.roles).to.be.an('array');",
+                  "  pm.expect(b.permissions).to.be.an('array');",
+                  "});",
+                  "console.log('Logged-in user:', b.email, '| roles:', b.roles.join(','));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Refresh tokens",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Body uses {{refreshToken}} variable. -> 200 new tokens."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let b = {}; try { b = pm.response.json(); } catch (e) {}",
+                  "if (b.accessToken)  { pm.collectionVariables.set('accessToken',  b.accessToken); }",
+                  "if (b.refreshToken) { pm.collectionVariables.set('refreshToken', b.refreshToken); }",
+                  "pm.test('HTTP 200/201 + tokens returned', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  pm.expect(b.accessToken).to.be.a('string');",
+                  "  pm.expect(b.tokenType).to.eql('Bearer');",
+                  "  pm.expect(b.expiresIn).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 — Auth flow (direct :8041, bypass gateway)",
+      "description": "Same endpoints hit directly on auth-service. Useful to isolate whether a bug is in the service or in the gateway routing.",
+      "item": [
+        {
+          "name": "1. Login (seeded admin) — direct",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{directUrl}}/api/auth/login",
+              "host": [
+                "{{directUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@collaborapro.test\",\n  \"password\": \"admin12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let b = {}; try { b = pm.response.json(); } catch (e) {}",
+                  "if (b.accessToken)  { pm.collectionVariables.set('accessToken',  b.accessToken); }",
+                  "if (b.refreshToken) { pm.collectionVariables.set('refreshToken', b.refreshToken); }",
+                  "pm.test('HTTP 200/201 + tokens returned', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  pm.expect(b.accessToken).to.be.a('string');",
+                  "  pm.expect(b.tokenType).to.eql('Bearer');",
+                  "  pm.expect(b.expiresIn).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Signup (new member) — direct",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{directUrl}}/api/auth/signup",
+              "host": [
+                "{{directUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Jean\",\n  \"lastName\": \"Dupont\",\n  \"email\": \"jean.dupont@example.com\",\n  \"password\": \"Secret123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let b = {}; try { b = pm.response.json(); } catch (e) {}",
+                  "if (b.accessToken)  { pm.collectionVariables.set('accessToken',  b.accessToken); }",
+                  "if (b.refreshToken) { pm.collectionVariables.set('refreshToken', b.refreshToken); }",
+                  "pm.test('HTTP 200/201 + tokens returned', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  pm.expect(b.accessToken).to.be.a('string');",
+                  "  pm.expect(b.tokenType).to.eql('Bearer');",
+                  "  pm.expect(b.expiresIn).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Get current user — direct",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{directUrl}}/api/auth/me",
+              "host": [
+                "{{directUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let b = {}; try { b = pm.response.json(); } catch (e) {}",
+                  "pm.test('HTTP 200 + current user', function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(b.email).to.be.a('string');",
+                  "  pm.expect(b.roles).to.be.an('array');",
+                  "  pm.expect(b.permissions).to.be.an('array');",
+                  "});",
+                  "console.log('Logged-in user:', b.email, '| roles:', b.roles.join(','));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Refresh tokens — direct",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{directUrl}}/api/auth/refresh",
+              "host": [
+                "{{directUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let b = {}; try { b = pm.response.json(); } catch (e) {}",
+                  "if (b.accessToken)  { pm.collectionVariables.set('accessToken',  b.accessToken); }",
+                  "if (b.refreshToken) { pm.collectionVariables.set('refreshToken', b.refreshToken); }",
+                  "pm.test('HTTP 200/201 + tokens returned', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "  pm.expect(b.accessToken).to.be.a('string');",
+                  "  pm.expect(b.tokenType).to.eql('Bearer');",
+                  "  pm.expect(b.expiresIn).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 — Negative & edge cases (direct :8041)",
+      "description": "Each request asserts a specific error code. Run after a fresh login so {{accessToken}}/{{refreshToken}} are populated where needed.",
+      "item": [
+        {
+          "name": "Duplicate signup -> 409 Conflict",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{directUrl}}/api/auth/signup",
+              "host": [
+                "{{directUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Jean\",\n  \"lastName\": \"Dupont\",\n  \"email\": \"jean.dupont@example.com\",\n  \"password\": \"Secret123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Reuse the same email as the signup above -> RFC 9457 ProblemDetail 409."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 on duplicate email', function () { pm.expect(pm.response.code).to.eql(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid email + short password -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{directUrl}}/api/auth/signup",
+              "host": [
+                "{{directUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"A\",\n  \"lastName\": \"B\",\n  \"email\": \"not-an-email\",\n  \"password\": \"short\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "@Email + @Size(min=8) validation -> 400 ProblemDetail."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 on validation failure', function () { pm.expect(pm.response.code).to.eql(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /me without token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{directUrl}}/api/auth/me",
+              "host": [
+                "{{directUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 without Authorization header', function () { pm.expect(pm.response.code).to.eql(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login wrong password -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{directUrl}}/api/auth/login",
+              "host": [
+                "{{directUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@collaborapro.test\",\n  \"password\": \"WRONG\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 on bad credentials', function () { pm.expect(pm.response.code).to.eql(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh with an accessToken -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{directUrl}}/api/auth/refresh",
+              "host": [
+                "{{directUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{accessToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 when access token used as refresh', function () { pm.expect(pm.response.code).to.eql(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /me with a refresh token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{refreshToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{directUrl}}/api/auth/me",
+              "host": [
+                "{{directUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 when refresh token used for access', function () { pm.expect(pm.response.code).to.eql(401); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 — Infrastructure (health & info)",
+      "description": "Smoke checks for every running service. Discovery (:8761) and config (:8888) are optional for auth-service + gateway (they use optional:configserver / eureka best-effort), so a 200 here just confirms they are up.",
+      "item": [
+        {
+          "name": "auth-service health (:8041)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{directUrl}}/actuator/health",
+              "host": [
+                "{{directUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('auth-service UP', function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "api-gateway health (:8080)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('gateway UP', function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "discovery-server health (:8761)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{discoveryUrl}}/actuator/health",
+              "host": [
+                "{{discoveryUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('discovery UP', function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "config-server health (:8888)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{configUrl}}/actuator/health",
+              "host": [
+                "{{configUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('config UP', function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eureka registry UI (:8761)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{discoveryUrl}}/",
+              "host": [
+                "{{discoveryUrl}}"
+              ],
+              "path": []
+            },
+            "description": "HTML dashboard listing registered instances."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

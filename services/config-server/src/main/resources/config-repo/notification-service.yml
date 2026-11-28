@@ -1,0 +1,13 @@
+# Configuration served to notification-service
+# (http://config-server:8888/notification-service.yml).
+
+server:
+  port: 8085
+
+collaborapro:
+  notification:
+    # Broker for asynchronous events (TASK_ASSIGNED, COMMENT_ADDED, MEMBER_ADDED).
+    broker-url: ${BROKER_URL:tcp://localhost:61616}
+  services:
+    auth-service:
+      url: ${AUTH_SERVICE_URL:http://localhost:8041}

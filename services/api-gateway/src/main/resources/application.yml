@@ -1,0 +1,58 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  config:
+    # Pull overrides from the config server when it is reachable; the 'optional:'
+    # prefix keeps the gateway booting for offline development and unit tests.
+    import: "optional:configserver:http://localhost:8888"
+  cloud:
+    config:
+      label: main
+    gateway:
+      server:
+        webflux:
+          # Applied to every matched route.
+          default-filters:
+            - AddResponseHeader=X-Served-By, collaborapro-api-gateway
+          # Static routes: each /api/<domain>/** path targets one business service.
+          # The URI is overridable per environment (see infra/docker-compose.yml),
+          # and will be replaced by lb://<service> once discovery routing is wired.
+          routes:
+            - id: auth-service
+              uri: ${auth-service.url:http://localhost:8041}
+              predicates:
+                - Path=/api/auth/**
+            - id: user-service
+              uri: ${auth-service.url:http://localhost:8041}
+              predicates:
+                  - Path=/api/users/**
+            - id: project-service
+              uri: ${project-service.url:http://localhost:8082}
+              predicates:
+                - Path=/api/projects/**
+            - id: task-service
+              uri: ${task-service.url:http://localhost:8083}
+              predicates:
+                - Path=/api/tasks/**
+            - id: ai-service
+              uri: ${ai-service.url:http://localhost:8084}
+              predicates:
+                - Path=/api/ai/**
+            - id: notification-service
+              uri: ${notification-service.url:http://localhost:8085}
+              predicates:
+                - Path=/api/notifications/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway

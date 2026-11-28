@@ -1,0 +1,18 @@
+# Configuration served to ai-service (http://config-server:8888/ai-service.yml).
+
+server:
+  port: 8084
+
+collaborapro:
+  ai:
+    gemini:
+      # External LLM used for task generation and summaries (gemini-2.5-flash).
+      base-url: https://generativelanguage.googleapis.com
+      model: gemini-2.5-flash
+      api-key: ${GEMINI_API_KEY:REPLACE_ME}
+      timeout-seconds: 30
+  services:
+    project-service:
+      url: ${PROJECT_SERVICE_URL:http://localhost:8082}
+    auth-service:
+      url: ${AUTH_SERVICE_URL:http://localhost:8041}

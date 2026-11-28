@@ -1,0 +1,172 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------ */
+/*  Design tokens — semantic colors backed by CSS variables.           */
+/*  Light values live on :root, dark values on .dark (set on <html>).  */
+/* ------------------------------------------------------------------ */
+@layer base {
+  :root {
+    --bg: 248 250 252;          /* slate-50  — app background      */
+    --surface: 255 255 255;     /* white      — cards / panels     */
+    --surface-2: 248 250 252;   /* slate-50   — subtle inset       */
+    --surface-3: 241 245 249;   /* slate-100  — hover / table head */
+    --border: 226 232 240;      /* slate-200                       */
+    --foreground: 15 23 42;     /* slate-900  — primary text       */
+    --muted: 241 245 249;       /* slate-100                       */
+    --muted-fg: 100 116 139;    /* slate-500  — secondary text     */
+    --ring: 99 102 241;         /* indigo-500 — focus ring         */
+    --success: 16 185 129;      /* emerald-500                     */
+    --warning: 217 119 6;       /* amber-600                       */
+    --danger: 220 38 38;        /* red-600                         */
+    color-scheme: light;
+  }
+
+  .dark {
+    --bg: 2 6 23;               /* slate-950                       */
+    --surface: 15 23 42;        /* slate-900                       */
+    --surface-2: 30 41 59;      /* slate-800                       */
+    --surface-3: 30 41 59;      /* slate-800                       */
+    --border: 30 41 59;         /* slate-800                       */
+    --foreground: 241 245 249;  /* slate-100                       */
+    --muted: 30 41 59;          /* slate-800                       */
+    --muted-fg: 148 163 184;    /* slate-400                       */
+    --ring: 129 140 248;        /* indigo-400                      */
+    --success: 52 211 153;      /* emerald-400                     */
+    --warning: 251 191 36;      /* amber-400                       */
+    --danger: 248 113 113;      /* red-400                         */
+    color-scheme: dark;
+  }
+
+  html, body { @apply h-full; }
+
+  body {
+    @apply font-sans bg-bg text-foreground antialiased;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Smooth, non-jarring color transitions when toggling the theme. */
+  body,
+  .cp-card,
+  .cp-input,
+  .cp-btn,
+  .cp-badge {
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+
+  ::selection { background: rgb(var(--ring) / 0.25); }
+
+  /* Custom scrollbar — adapts to theme via tokens. */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { @apply rounded-full; background: rgb(var(--muted-fg) / 0.3); }
+  ::-webkit-scrollbar-thumb:hover { background: rgb(var(--muted-fg) / 0.5); }
+
+  /* Tabular figures in tables for crisp alignment. */
+  table { font-variant-numeric: tabular-nums; }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Component primitives — theme-aware via the semantic tokens above.  */
+/* ------------------------------------------------------------------ */
+@layer components {
+  /* Inputs */
+  .cp-input {
+    @apply block w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-foreground
+           placeholder:text-muted-fg/60 shadow-sm transition
+           focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25
+           disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .cp-input.cp-error {
+    @apply border-danger/60 focus:border-danger focus:ring-danger/20;
+  }
+  .cp-input-has-icon { @apply pl-10; }
+
+  .cp-label { @apply mb-1.5 block text-sm font-medium text-foreground/90; }
+  .cp-hint { @apply mt-1 text-xs text-muted-fg; }
+  .cp-error-text {
+    @apply mt-1 flex items-center gap-1 text-xs font-medium text-danger;
+  }
+
+  /* Buttons */
+  .cp-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold
+           transition active:scale-[0.98]
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-bg
+           disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .cp-btn-primary {
+    @apply cp-btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 focus-visible:ring-brand-500;
+  }
+  .cp-btn-ghost {
+    @apply cp-btn border border-border bg-surface text-foreground hover:bg-surface-2 focus-visible:ring-ring;
+  }
+  .cp-btn-subtle {
+    @apply cp-btn bg-surface-2 text-foreground hover:bg-surface-3 focus-visible:ring-ring;
+  }
+  .cp-btn-danger {
+    @apply cp-btn bg-danger text-white hover:brightness-110 focus-visible:ring-danger;
+  }
+  .cp-btn-icon {
+    @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-fg transition
+           hover:bg-surface-2 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+  }
+
+  /* Cards */
+  .cp-card { @apply rounded-xl border border-border bg-surface shadow-card; }
+  .cp-card-hover {
+    @apply transition hover:-translate-y-0.5 hover:border-brand-500/40 hover:shadow-card-hover;
+  }
+
+  /* Badges & chips */
+  .cp-badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .cp-badge-neutral { @apply cp-badge bg-surface-2 text-muted-fg; }
+  .cp-badge-success { @apply cp-badge bg-success/10 text-success; }
+  .cp-badge-danger { @apply cp-badge bg-danger/10 text-danger; }
+  .cp-badge-warning { @apply cp-badge bg-warning/10 text-warning; }
+  .cp-badge-brand { @apply cp-badge bg-brand-600/10 text-brand-700 dark:text-brand-300; }
+
+  /* Tables */
+  .cp-table { @apply min-w-full text-sm; }
+  .cp-table thead {
+    @apply border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-fg;
+  }
+  .cp-table th { @apply px-5 py-3; }
+  .cp-table tbody tr { @apply border-b border-border/70 transition hover:bg-surface-2; }
+  .cp-table td { @apply px-5 py-3.5 text-foreground/90; }
+  .cp-table tbody tr:last-child { @apply border-b-0; }
+
+  /* Skeleton shimmer (loading state) */
+  .cp-skeleton {
+    @apply relative overflow-hidden rounded-md bg-surface-2;
+  }
+  .cp-skeleton::after {
+    content: '';
+    @apply absolute inset-0;
+    background: linear-gradient(90deg, transparent, rgb(var(--muted-fg) / 0.08), transparent);
+    transform: translateX(-100%);
+    animation: shimmer 1.4s infinite;
+  }
+
+  /* Navigation links (sidebar) — active state with a left accent bar. */
+  .cp-nav-link {
+    @apply relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-fg
+           transition hover:bg-surface-2 hover:text-foreground;
+  }
+  .cp-nav-active {
+    @apply bg-brand-600/10 text-brand-700 dark:text-brand-300;
+  }
+  .cp-nav-link::before {
+    content: '';
+    @apply absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand-600 opacity-0 transition-opacity duration-200;
+  }
+  .cp-nav-active::before { @apply opacity-100; }
+
+  /* Icon defaults — crisp, currentColor. */
+  ng-icon {
+    @apply inline-flex shrink-0;
+    line-height: 0;
+  }
+}

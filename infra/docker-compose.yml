@@ -1,0 +1,94 @@
+services:
+  discovery-server:
+    build:
+      context: ..
+      dockerfile: services/discovery-server/Dockerfile
+    container_name: discovery-server
+    ports:
+      - "8761:8761"
+
+  config-server:
+    build:
+      context: ..
+      dockerfile: services/config-server/Dockerfile
+    container_name: config-server
+    ports:
+      - "8888:8888"
+    environment:
+      # Switch the config server to its git backend in production:
+      # SPRING_PROFILES_ACTIVE: git
+      # CONFIG_GIT_URI: https://github.com/<your-user>/collaborapro-config.git
+      SPRING_PROFILES_ACTIVE: native
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+    environment:
+      # Values are interpolated from .env (see .env.example at the project root);
+      # the :- defaults keep the stack runnable without a .env file.
+      POSTGRES_DB: ${POSTGRES_DB:-auth_db}
+      POSTGRES_USER: ${POSTGRES_USER:-collaborapro}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-collabpro}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-collaborapro} -d ${POSTGRES_DB:-auth_db}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  auth-service:
+    build:
+      context: ..
+      dockerfile: services/auth-service/Dockerfile
+    container_name: auth-service
+    ports:
+      - "8041:8041"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      SPRING_CLOUD_CONFIG_URI: http://config-server:8888
+      # Run auth-service with the 'pg' profile: the config server then serves
+      # auth-service-pg.yml, which points the datasource at the postgres service.
+      # Secrets are interpolated from .env (see .env.example); DB credentials are
+      # derived from POSTGRES_USER/POSTGRES_PASSWORD so they always match the DB.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-pg}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${POSTGRES_USER:-collaborapro}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-collabpro}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-please-override-in-production-need-at-least-32-characters}
+      SEEDER_ENABLED: ${SEEDER_ENABLED:-true}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@collaborapro.test}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin12345}
+    depends_on:
+      discovery-server:
+        condition: service_started
+      config-server:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+
+  api-gateway:
+    build:
+      context: ..
+      dockerfile: services/api-gateway/Dockerfile
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      # Inside the Compose network, services are reached by their container name.
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      SPRING_CLOUD_CONFIG_URI: http://config-server:8888
+      AUTH_SERVICE_URL: http://auth-service:8041
+      PROJECT_SERVICE_URL: http://project-service:8082
+      TASK_SERVICE_URL: http://task-service:8083
+      AI_SERVICE_URL: http://ai-service:8084
+      NOTIFICATION_SERVICE_URL: http://notification-service:8085
+    depends_on:
+      - discovery-server
+      - config-server
+
+volumes:
+  pgdata:

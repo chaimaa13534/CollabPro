@@ -1,0 +1,27 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-server
+  profiles:
+    # Offline-friendly default: serve configuration from the classpath folder
+    # /config-repo (see src/main/resources/config-repo). Switch to 'git' in
+    # production (see the 'git' section below and the module README).
+    active: native
+  cloud:
+    config:
+      server:
+        native:
+          search-locations: classpath:/config-repo
+        git:
+          uri: ${CONFIG_GIT_URI:https://github.com/collaborapro/collaborapro-config.git}
+          default-label: main
+          clone-on-start: true
+          refresh-rate: 0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,env

@@ -1,0 +1,19 @@
+# Shared configuration served to EVERY CollabPro service that asks the config server.
+# Per-service files (api-gateway.yml, auth-service.yml, ...) override or extend these.
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.collaborapro: INFO

@@ -1,0 +1,26 @@
+# Base configuration served to auth-service in EVERY environment
+# (http://config-server:8888/auth-service.yml).
+#
+# Deliberately datasource-free: the database is environment-specific.
+#   - local/default: no datasource here, so the in-memory H2 from the
+#     service's own application.yml applies (no MySQL needed to run).
+#   - prod:          auth-service-prod.yml supplies the MySQL auth_db
+#     datasource, and is loaded only when the service runs with the
+#     'prod' profile (spring.profiles.active=prod).
+#
+# Before this split, a MySQL datasource lived here and was served to every
+# environment; starting the config-server locally therefore replaced the H2
+# datasource with an unreachable MySQL URL, and Hibernate failed with
+# "Unable to determine Dialect without JDBC metadata".
+
+server:
+  port: 8041
+
+collaborapro:
+  security:
+    jwt:
+      # Secret used to sign access tokens. Override in production via env.
+      secret: ${JWT_SECRET:dev-only-secret-please-override-in-production-32chars-min}
+      issuer: collaborapro
+      access-token-ttl-minutes: 30
+      refresh-token-ttl-days: 7
