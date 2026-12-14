@@ -33,6 +33,9 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # Create the per-service databases on first init. auth_db already exists via
+      # POSTGRES_DB; this adds project_db and task_db on the same postgres instance.
+      - ./postgres-init/create-databases.sh:/docker-entrypoint-initdb.d/create-databases.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-collaborapro} -d ${POSTGRES_DB:-auth_db}"]
       interval: 5s
@@ -62,6 +65,59 @@ services:
       SEEDER_ENABLED: ${SEEDER_ENABLED:-true}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@collaborapro.test}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin12345}
+    depends_on:
+      discovery-server:
+        condition: service_started
+      config-server:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+
+  project-service:
+    build:
+      context: ..
+      dockerfile: services/project-service/Dockerfile
+    container_name: project-service
+    ports:
+      - "8082:8082"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      SPRING_CLOUD_CONFIG_URI: http://config-server:8888
+      # 'pg' profile -> the config server serves project-service-pg.yml (PostgreSQL
+      # project_db). Credentials derived from POSTGRES_USER/POSTGRES_PASSWORD.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-pg}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${POSTGRES_USER:-collaborapro}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-collabpro}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-please-override-in-production-need-at-least-32-characters}
+      AUTH_SERVICE_URL: http://auth-service:8041
+    depends_on:
+      discovery-server:
+        condition: service_started
+      config-server:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+
+  task-service:
+    build:
+      context: ..
+      dockerfile: services/task-service/Dockerfile
+    container_name: task-service
+    ports:
+      - "8083:8083"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      SPRING_CLOUD_CONFIG_URI: http://config-server:8888
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-pg}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${POSTGRES_USER:-collaborapro}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-collabpro}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-please-override-in-production-need-at-least-32-characters}
+      PROJECT_SERVICE_URL: http://project-service:8082
+      AUTH_SERVICE_URL: http://auth-service:8041
     depends_on:
       discovery-server:
         condition: service_started

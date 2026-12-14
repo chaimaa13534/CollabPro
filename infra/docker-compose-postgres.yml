@@ -1,42 +1,29 @@
-# ============================================================================
-# CollabPro — PostgreSQL SEUL (un seul conteneur)
-# ----------------------------------------------------------------------------
-# Pour démarrer UNIQUEMENT la base de données, sans la stack microservices
-# (ni discovery, ni config, ni auth-service, ni gateway). Pratique pour :
-#   - lancer auth-service depuis l'IDE / `mvn spring-boot:run` en local
-#   - inspecter la base avec psql / DBeaver sans démarrer tout le reste
-#
-# Utilise l'image postgres:16-alpine (déjà présente localement, pas de pull).
-#
-# Lancement : docker compose -f infra/docker-compose-postgres.yml up -d
-# Arrêt      : docker compose -f infra/docker-compose-postgres.yml down
-# Reset BDD  : docker compose -f infra/docker-compose-postgres.yml down -v
-# Voir       : docker compose -f infra/docker-compose-postgres.yml ps   (1 conteneur)
-# ============================================================================
 
 name: collaborapro-db
 
 services:
-
   postgres:
     image: postgres:16-alpine
     container_name: collaborapro-postgres
+    restart: unless-stopped
+
     ports:
       - "5432:5432"
+
     environment:
-      # Valeurs lues depuis .env (voir .env.example) ; défauts intégrés sinon.
-      # DOIVENT correspondre à ce qu'attend auth-service-pg.yml (DB_USER/DB_PASSWORD).
-      POSTGRES_DB: ${POSTGRES_DB:-auth_db}
-      POSTGRES_USER: ${POSTGRES_USER:-collaborapro}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-collabpro}
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: collaborapro
+      POSTGRES_PASSWORD: collabpro
+
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./postgres-init/create-databases.sh:/docker-entrypoint-initdb.d/create-databases.sh:ro
+
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-collaborapro} -d ${POSTGRES_DB:-auth_db}"]
+      test: ["CMD-SHELL", "pg_isready -U collaborapro -d auth_db"]
       interval: 5s
       timeout: 3s
       retries: 20
-    restart: unless-stopped
 
 volumes:
   pgdata:
