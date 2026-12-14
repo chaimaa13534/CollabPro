@@ -59,10 +59,7 @@ import { DonutChartComponent, DonutSegment } from '../../../shared/components/do
             <h2 class="text-base font-semibold text-foreground">Votre compte</h2>
             <p class="mt-0.5 text-sm text-muted-fg">Informations de session.</p>
             <dl class="mt-5 space-y-3.5 text-sm">
-              <div class="flex items-center justify-between gap-3">
-                <dt class="flex items-center gap-2 text-muted-fg"><ng-icon name="lucideHash" size="14"></ng-icon>Identifiant</dt>
-                <dd class="font-semibold text-foreground">#{{ u.id }}</dd>
-              </div>
+              
               <div class="flex items-center justify-between gap-3">
                 <dt class="flex items-center gap-2 text-muted-fg"><ng-icon name="lucideMail" size="14"></ng-icon>E-mail</dt>
                 <dd class="max-w-[55%] truncate font-medium text-foreground" [title]="u.email">{{ u.email }}</dd>
