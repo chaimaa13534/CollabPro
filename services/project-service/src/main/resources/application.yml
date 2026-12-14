@@ -1,0 +1,52 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: project-service
+  config:
+    # Pull overrides from the config server when it is reachable; the 'optional:'
+    # prefix keeps the service booting for offline development and unit tests.
+    import: "optional:configserver:http://localhost:8888"
+  cloud:
+    config:
+      label: main
+  # Local/dev default: in-memory H2 (MySQL mode). For a real database, run the
+  # service with the 'pg' profile so the config server serves project-service-pg.yml
+  # (PostgreSQL project_db). With no profile the base project-service.yml is
+  # datasource-free, so this H2 stays in effect even with the config server running.
+  datasource:
+    url: jdbc:h2:mem:projectdb;DB_CLOSE_DELAY=-1;MODE=MySQL
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+collaborapro:
+  security:
+    jwt:
+      # Same secret/issuer as auth-service so tokens minted there are valid here.
+      secret: ${JWT_SECRET:dev-only-secret-please-override-in-production-need-at-least-32-characters}
+      issuer: ${JWT_ISSUER:collaborapro}
+      access-token-ttl-minutes: 30
+      refresh-token-ttl-days: 7
+  services:
+    auth-service:
+      url: ${AUTH_SERVICE_URL:http://localhost:8041}

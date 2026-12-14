@@ -1,0 +1,12 @@
+# Test profile (activated with @ActiveProfiles("test")).
+# The main application.yml is still loaded, so the config-server import (optional)
+# and the JWT configuration remain in effect; this file only overrides the
+# datasource to a fresh in-memory H2 database recreated for each test context.
+spring:
+  datasource:
+    url: jdbc:h2:mem:projecttest;DB_CLOSE_DELAY=-1;MODE=MySQL
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop

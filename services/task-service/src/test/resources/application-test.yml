@@ -1,0 +1,9 @@
+# Test profile (activated with @ActiveProfiles("test")).
+spring:
+  datasource:
+    url: jdbc:h2:mem:tasktest;DB_CLOSE_DELAY=-1;MODE=MySQL
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop

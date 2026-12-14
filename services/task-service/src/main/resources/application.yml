@@ -1,0 +1,59 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: task-service
+  config:
+    import: "optional:configserver:http://localhost:8888"
+  cloud:
+    config:
+      label: main
+  # Local/dev default: in-memory H2 (MySQL mode). For a real database, run the
+  # service with the 'pg' profile so the config server serves task-service-pg.yml
+  # (PostgreSQL task_db).
+  datasource:
+    url: jdbc:h2:mem:taskdb;DB_CLOSE_DELAY=-1;MODE=MySQL
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+collaborapro:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:dev-only-secret-please-override-in-production-need-at-least-32-characters}
+      issuer: ${JWT_ISSUER:collaborapro}
+      access-token-ttl-minutes: 30
+      refresh-token-ttl-days: 7
+  services:
+    project-service:
+      url: ${PROJECT_SERVICE_URL:http://localhost:8082}
+    auth-service:
+      url: ${AUTH_SERVICE_URL:http://localhost:8041}
+
+# ---- Ollama (fonctionnalités IA : POST /api/tasks/ai/generate & /api/tasks/ai/ask) ----
+# Bloc au niveau racine (et NON sous spring:) pour que @Value("${ollama.base-url}")
+# dans TaskAiGenerationService résolve correctement. Surchargeable via les
+# variables d'environnement OLLAMA_BASE_URL / OLLAMA_MODEL / OLLAMA_TIMEOUT_SECONDS.
+ollama:
+  base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  model: ${OLLAMA_MODEL:llama3.2:latest}
+  timeout-seconds: ${OLLAMA_TIMEOUT_SECONDS:180}
