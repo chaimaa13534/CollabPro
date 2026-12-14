@@ -30,20 +30,16 @@ import { PageHeaderComponent } from '../../../shared/components/page-header/page
               </span>
             </div>
 
-            <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div class="rounded-xl border border-border bg-surface-2 p-4">
-                <p class="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-fg"><ng-icon name="lucideHash" size="13"></ng-icon>Identifiant</p>
-                <p class="mt-1.5 text-sm font-semibold text-foreground">#{{ u.id }}</p>
+              <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div class="rounded-xl border border-border bg-surface-2 p-4">
+                      <p class="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-fg"><ng-icon name="lucideCalendar" size="13"></ng-icon>Créé le</p>
+                      <p class="mt-1.5 text-sm font-semibold text-foreground">{{ fmt(u.createdAt) }}</p>
+                  </div>
+                  <div class="rounded-xl border border-border bg-surface-2 p-4">
+                      <p class="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-fg"><ng-icon name="lucideMail" size="13"></ng-icon>E-mail</p>
+                      <p class="mt-1.5 truncate text-sm font-semibold text-foreground" [title]="u.email">{{ u.email }}</p>
+                  </div>
               </div>
-              <div class="rounded-xl border border-border bg-surface-2 p-4">
-                <p class="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-fg"><ng-icon name="lucideCalendar" size="13"></ng-icon>Créé le</p>
-                <p class="mt-1.5 text-sm font-semibold text-foreground">{{ fmt(u.createdAt) }}</p>
-              </div>
-              <div class="rounded-xl border border-border bg-surface-2 p-4">
-                <p class="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-fg"><ng-icon name="lucideMail" size="13"></ng-icon>E-mail</p>
-                <p class="mt-1.5 truncate text-sm font-semibold text-foreground" [title]="u.email">{{ u.email }}</p>
-              </div>
-            </div>
           </div>
         </div>
 
