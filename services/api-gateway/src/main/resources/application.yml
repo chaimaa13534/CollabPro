@@ -25,10 +25,18 @@ spring:
               uri: ${auth-service.url:http://localhost:8041}
               predicates:
                 - Path=/api/auth/**
+            # The users directory lives in auth-service (it owns the User entity),
+            # so /api/users/** routes there too. ROLE_ADMIN-only at the controller.
             - id: user-service
               uri: ${auth-service.url:http://localhost:8041}
               predicates:
-                  - Path=/api/users/**
+                - Path=/api/users/**
+            # Workspaces live in project-service alongside projects, so
+            # /api/workspaces/** routes there too.
+            - id: workspace-service
+              uri: ${project-service.url:http://localhost:8082}
+              predicates:
+                - Path=/api/workspaces/**
             - id: project-service
               uri: ${project-service.url:http://localhost:8082}
               predicates:

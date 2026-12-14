@@ -1,0 +1,21 @@
+# PostgreSQL datasource for project-service.
+# Loaded by the config server ONLY when project-service runs with the 'pg'
+# profile (spring.profiles.active=pg), so local/default development keeps
+# the in-memory H2 from the service's own application.yml.
+#
+# Placeholders are filled from environment variables (see infra/docker-compose.yml):
+#   DB_HOST (default localhost), DB_PORT (default 5432), DB_USER, DB_PASSWORD.
+# The project_db database is created on first init by
+# infra/postgres-init/create-databases.sh.
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/project_db
+    username: ${DB_USER:collaborapro}
+    password: ${DB_PASSWORD:collabpro}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect

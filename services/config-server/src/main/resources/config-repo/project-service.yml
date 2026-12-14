@@ -1,18 +1,15 @@
-# Configuration served to project-service (http://config-server:8888/project-service.yml).
-
 server:
   port: 8082
 
-spring:
-  datasource:
-    url: jdbc:mysql://${DB_HOST:localhost}:3306/project_db
-    username: ${DB_USER:collabpro}
-    password: ${DB_PASSWORD:collabpro}
-  jpa:
-    hibernate:
-      ddl-auto: update
-
 collaborapro:
+  security:
+    jwt:
+      # Same secret/issuer as auth-service so its access tokens are valid here.
+      secret: ${JWT_SECRET:dev-only-secret-please-override-in-production-32chars-min}
+      issuer: collaborapro
+      access-token-ttl-minutes: 30
+      refresh-token-ttl-days: 7
   services:
     auth-service:
       url: ${AUTH_SERVICE_URL:http://localhost:8041}
+

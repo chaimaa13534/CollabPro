@@ -4,31 +4,25 @@ server:
 spring:
   application:
     name: auth-service
+
   config:
-    # Pull overrides from the config server when it is reachable; the 'optional:'
-    # prefix keeps the service booting for offline development and unit tests.
     import: "optional:configserver:http://localhost:8888"
-  cloud:
-    config:
-      label: main
-  # Local/dev default: in-memory H2 (MySQL mode). For a real database, run the
-  # service with a profile that pulls a datasource from the config server:
-  #   - 'prod' -> auth-service-prod.yml  (MySQL auth_db)
-  #   - 'pg'   -> auth-service-pg.yml    (PostgreSQL auth_db)
-  # With no profile, the config server's base auth-service.yml is datasource-free,
-  # so this H2 stays in effect even when the config server is running locally.
+
   datasource:
-    url: jdbc:h2:mem:authdb;DB_CLOSE_DELAY=-1;MODE=MySQL
-    username: sa
-    password:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/auth_db}
+    username: ${SPRING_DATASOURCE_USERNAME:collaborapro}
+    password: ${SPRING_DATASOURCE_PASSWORD:collabpro}
+    driver-class-name: org.postgresql.Driver
+
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: update
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
 
 eureka:
   client:
@@ -44,13 +38,13 @@ management:
 collaborapro:
   security:
     jwt:
-      # HS256 needs >= 32 bytes. Override via JWT_SECRET in production.
       secret: ${JWT_SECRET:dev-only-secret-please-override-in-production-need-at-least-32-characters}
       issuer: ${JWT_ISSUER:collaborapro}
       access-token-ttl-minutes: 30
       refresh-token-ttl-days: 7
+
     seeder:
-      # Idempotent dev seeder (roles, permissions, default admin). Disable in prod.
       enabled: ${SEEDER_ENABLED:true}
       admin-email: ${ADMIN_EMAIL:admin@collaborapro.test}
       admin-password: ${ADMIN_PASSWORD:admin12345}
+
